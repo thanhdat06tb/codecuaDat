@@ -1,1 +1,298 @@
+/////form1
+Imports System.Data.SqlClient
+Public Class formXoaSV
+    Dim connect As New SqlConnection("Data Source=.\SQLEXPRESS;Initial Catalog=QLSinhVienVB;Integrated Security=True;TrustServerCertificate=True")
+    Private Sub XoaSinhVien(maSV As String)
+        Try
+            connect.Open()
+            Dim cmd As New SqlCommand("DELETE FROM Student WHERE MaSV = @MaSV", connect)
+            cmd.Parameters.AddWithValue("@MaSV", maSV)
 
+            Dim rowsAffected As Integer = cmd.ExecuteNonQuery()
+            If rowsAffected > 0 Then
+                MessageBox.Show("Đã xoá sinh viên có mã: " & maSV)
+            Else
+                MessageBox.Show("Không tìm thấy sinh viên có mã: " & maSV)
+            End If
+            txtMaSV.Clear()
+            txtMaSV.Focus()
+        Catch ex As Exception
+            MessageBox.Show("Lỗi: " & ex.Message)
+        Finally
+            connect.Close()
+        End Try
+    End Sub
+    Private Sub btOK_Click(sender As Object, e As EventArgs) Handles btOK.Click
+        Dim maSV As String = txtMaSV.Text.Trim()
+        If maSV <> "" Then
+            XoaSinhVien(maSV)
+        Else
+            MessageBox.Show("Vui lòng nhập mã sinh viên!")
+        End If
+
+
+    End Sub
+
+    Private Sub btExit_Click(sender As Object, e As EventArgs) Handles btExit.Click
+        FormSinhVien.Show()
+    End Sub
+
+    Private Sub formXoaSV_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+
+    End Sub
+End Class
+
+////form2
+
+Imports System.Data.SqlClient
+
+Public Class Form1
+    Private Sub LoadData()
+        Dim ConnectionString As String = "Data Source=.\SQLEXPRESS;Initial Catalog=QLSinhVienVB;Integrated Security=True;TrustServerCertificate=True"
+        Try
+            Using conn As New SqlConnection(ConnectionString)
+                conn.Open()
+                Dim sqlQuery As String = "SELECT MaSV, MaLop, HoTen, Phone, DiaChi FROM Student"
+                Dim adapter As New SqlDataAdapter(sqlQuery, conn)
+                Dim table As New DataTable()
+                adapter.Fill(table)
+                DataGridView1.DataSource = table
+            End Using
+        Catch ex As Exception
+            MessageBox.Show("Lỗi: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        LoadData()
+    End Sub
+
+    Private Sub DataGridView1_CellContentClick(sender As Object, e As DataGridViewCellEventArgs) Handles DataGridView1.CellContentClick
+
+        ' Chuỗi kết nối
+        Dim ConnectionString As String = "Data Source=.\SQLEXPRESS;Initial Catalog=QLSinhVienVB;Integrated Security=True;TrustServerCertificate=True"
+
+        ' Tạo kết nối và adapter
+        Using conn As New SqlConnection(ConnectionString)
+            Try
+                conn.Open()
+                Dim sqlQuery As String = "SELECT MaSV, MaLop, HoTen, Phone, DiaChi FROM Student"
+                Dim adapter As New SqlDataAdapter(sqlQuery, conn)
+                Dim table As New DataTable()
+
+                ' Đổ dữ liệu vào DataTable
+                adapter.Fill(table)
+
+                ' Gán DataTable làm nguồn dữ liệu cho DataGridView
+                DataGridView1.DataSource = table
+            Catch ex As Exception
+                MessageBox.Show("Lỗi: " & ex.Message)
+            Finally
+                conn.Close()
+            End Try
+        End Using
+    End Sub
+
+    Private Sub btAdd_Click(sender As Object, e As EventArgs) Handles btAdd.Click
+        Dim frm As New FormSinhVien()
+        frm.ShowDialog()
+        LoadData() ' load lại sau khi thêm
+    End Sub
+
+    Private Sub btDelete_Click(sender As Object, e As EventArgs) Handles btDelete.Click
+        Dim frm As New formXoaSV()
+        frm.ShowDialog()
+        LoadData()
+    End Sub
+
+    Private Sub btEdit_Click(sender As Object, e As EventArgs) Handles btEdit.Click
+        Dim ConnectionString As String = "Data Source=.\SQLEXPRESS;Initial Catalog=QLSinhVienVB;Integrated Security=True;TrustServerCertificate=True"
+
+        Dim maSV As String = InputBox("Nhập mã sinh viên cần sửa:", "Sửa sinh viên")
+
+        If String.IsNullOrWhiteSpace(maSV) Then
+            MessageBox.Show("Bạn chưa nhập mã sinh viên!")
+            Return
+        End If
+
+        ' Hỏi thông tin mới
+        Dim maLop As String = InputBox("Nhập mã lớp mới:", "Sửa sinh viên")
+        Dim hoTen As String = InputBox("Nhập họ tên mới:", "Sửa sinh viên")
+        Dim phone As String = InputBox("Nhập số điện thoại mới:", "Sửa sinh viên")
+        Dim diaChi As String = InputBox("Nhập địa chỉ mới:", "Sửa sinh viên")
+
+        Try
+            Using conn As New SqlConnection(ConnectionString)
+                conn.Open()
+                Dim sql As String = "UPDATE Student
+                                     SET MaLop = @MaLop, HoTen = @HoTen, Phone = @Phone, DiaChi = @DiaChi
+                                     WHERE MaSV = @MaSV"
+                Using cmd As New SqlCommand(sql, conn)
+                    cmd.Parameters.AddWithValue("@MaSV", maSV)
+                    cmd.Parameters.AddWithValue("@MaLop", maLop)
+                    cmd.Parameters.AddWithValue("@HoTen", hoTen)
+                    cmd.Parameters.AddWithValue("@Phone", phone)
+                    cmd.Parameters.AddWithValue("@DiaChi", diaChi)
+
+                    Dim rows As Integer = cmd.ExecuteNonQuery()
+                    If rows > 0 Then
+                        MessageBox.Show("Sửa thông tin thành công!")
+                        LoadData()
+                    Else
+                        MessageBox.Show("Không tìm thấy sinh viên có mã: " & maSV)
+                    End If
+                End Using
+            End Using
+        Catch ex As Exception
+            MessageBox.Show("Lỗi: " & ex.Message)
+        End Try
+    End Sub
+
+
+
+    Private Sub btTimKiem_Click(sender As Object, e As EventArgs) Handles btTimKiem.Click
+        Dim keyword As String = txtTimKiem.Text.Trim()
+        If keyword = "" Then
+            LoadData() ' Nếu trống thì load toàn bộ
+        Else
+            SearchData(keyword)
+        End If
+
+    End Sub
+
+
+    Private Sub SearchData(keyword As String)
+        Dim ConnectionString As String = "Data Source=.\SQLEXPRESS;Initial Catalog=QLSinhVienVB;Integrated Security=True;TrustServerCertificate=True"
+        Using conn As New SqlConnection(ConnectionString)
+            Dim sql As String = "SELECT MaSV, MaLop, HoTen, Phone, DiaChi 
+                                 FROM Student 
+                                 WHERE MaSV LIKE @keyword OR HoTen LIKE @keyword OR MaLop LIKE @keyword OR Phone LIKE @keyword OR DiaChi LIKE @keyword"
+            Dim da As New SqlDataAdapter(sql, conn)
+            da.SelectCommand.Parameters.AddWithValue("@keyword", "%" & keyword & "%")
+            Dim dt As New DataTable()
+            da.Fill(dt)
+            DataGridView1.DataSource = dt
+        End Using
+    End Sub
+
+    Private Sub cbTimKiem_SelectedIndexChanged(sender As Object, e As EventArgs)
+        If txtTimKiem.Text.Trim = "" Then
+            LoadData()
+        Else
+            SearchData(txtTimKiem.Text.Trim)
+        End If
+    End Sub
+End Class
+
+////form 3
+Imports System.Data.SqlClient
+Public Class FormSinhVien
+
+    Dim connectionString As String = "Data Source=.\SQLEXPRESS;Initial Catalog=QLSinhVienVB;Integrated Security=True;TrustServerCertificate=True"
+    Private Sub btOK_Click(sender As Object, e As EventArgs) Handles btOK.Click
+        ' Lấy dữ liệu từ form
+        Dim MaLop As String = txtMaLop.Text
+        Dim maSV As Integer
+        Dim hoTen As String = txtHoTen.Text
+        Dim phone As String = txtSdt.Text
+        Dim diachi As String = txtDiaChi.Text
+        ' Câu lệnh SQL
+        Dim sql As String = "
+        INSERT INTO Student (MaSV, MaLop, HoTen, Phone, DiaChi) 
+                     VALUES (@MaLop, @MaSV, @HoTen, @Phone, @DiaChi); "
+
+
+        ' Kết nối và thực thi
+        Using conn As New SqlConnection(connectionString)
+            Using cmd As New SqlCommand(sql, conn)
+                ' Gán giá trị cho tham số
+                cmd.Parameters.AddWithValue("@MaSV", txtMaSV.Text)
+                cmd.Parameters.AddWithValue("@MaLop", txtMaLop.Text)
+                cmd.Parameters.AddWithValue("@HoTen", txtHoTen.Text)
+                cmd.Parameters.AddWithValue("@Phone", txtSdt.Text)
+                cmd.Parameters.AddWithValue("@DiaChi", txtDiaChi.Text)
+
+                conn.Open()
+                Dim rows As Integer = cmd.ExecuteNonQuery()
+                conn.Close()
+
+                If rows > 0 Then
+                    MessageBox.Show("Thêm sinh viên thành công!")
+                    txtMaSV.Clear()
+                    txtMaLop.Clear()
+                    txtHoTen.Clear()
+                    txtSdt.Clear()
+                    txtDiaChi.Clear()
+                    txtMaLop.Focus()
+                Else
+                    MessageBox.Show("Không thể thêm sinh viên.")
+                End If
+            End Using
+        End Using
+    End Sub
+
+    Private Sub FormSinhVien_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+
+    End Sub
+End Class
+
+/////form 4
+Imports System.Data.SqlClient
+Public Class formSuaSV
+    Dim ConnectionString As String = "Data Source=.\SQLEXPRESS;Initial Catalog=QLSinhVienVB;Integrated Security=True;TrustServerCertificate=True"
+    Private Sub LoadData()
+        Using conn As New SqlConnection(ConnectionString)
+            Dim sql As String = "SELECT MaSV, MaLop, HoTen, Phone, DiaChi FROM Student"
+            Dim da As New SqlDataAdapter(sql, conn)
+            Dim dt As New DataTable()
+            da.Fill(dt)
+            Form1.DataGridView1.DataSource = dt
+        End Using
+    End Sub
+
+    ' Form load
+    Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
+        LoadData()
+    End Sub
+    Private Sub btOKsua_Click(sender As Object, e As EventArgs) Handles btOKsua.Click
+        Dim maSV As String = InputBox("Nhập mã sinh viên cần sửa:", "Sửa sinh viên")
+
+        If String.IsNullOrWhiteSpace(maSV) Then
+            MessageBox.Show("Bạn chưa nhập mã sinh viên!")
+            Return
+        End If
+
+        ' Hỏi thông tin mới
+        Dim maLop As String = InputBox("Nhập mã lớp mới:", "Sửa sinh viên")
+        Dim hoTen As String = InputBox("Nhập họ tên mới:", "Sửa sinh viên")
+        Dim phone As String = InputBox("Nhập số điện thoại mới:", "Sửa sinh viên")
+        Dim diaChi As String = InputBox("Nhập địa chỉ mới:", "Sửa sinh viên")
+
+        Try
+            Using conn As New SqlConnection(ConnectionString)
+                conn.Open()
+                Dim sql As String = "UPDATE Student
+                                     SET MaLop = @MaLop, HoTen = @HoTen, Phone = @Phone, DiaChi = @DiaChi
+                                     WHERE MaSV = @MaSV"
+                Using cmd As New SqlCommand(sql, conn)
+                    cmd.Parameters.AddWithValue("@MaSV", maSV)
+                    cmd.Parameters.AddWithValue("@MaLop", maLop)
+                    cmd.Parameters.AddWithValue("@HoTen", hoTen)
+                    cmd.Parameters.AddWithValue("@Phone", phone)
+                    cmd.Parameters.AddWithValue("@DiaChi", diaChi)
+
+                    Dim rows As Integer = cmd.ExecuteNonQuery()
+                    If rows > 0 Then
+                        MessageBox.Show("Sửa thông tin thành công!")
+                        LoadData()
+                    Else
+                        MessageBox.Show("Không tìm thấy sinh viên có mã: " & maSV)
+                    End If
+                End Using
+            End Using
+        Catch ex As Exception
+            MessageBox.Show("Lỗi: " & ex.Message)
+        End Try
+    End Sub
+
+End Class
